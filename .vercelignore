@@ -1,6 +1,13 @@
 # The MedPro Vercel project serves the React client only. Keeping the API,
 # RAG service, local artifacts, and dependencies out of the upload avoids
 # oversized deployment bundles in this monorepo.
-*
-!client/
-!client/**
+rag/
+server/
+database/
+output/
+tmp/
+node_modules/
+**/node_modules/
+**/.venv/
+**/__pycache__/
+*.log

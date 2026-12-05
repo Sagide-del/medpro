@@ -1,156 +1,77 @@
-import {GuideCards} from './RevisionGuides';
 import { Link } from 'react-router-dom';
 import Footer from '../components/shared/Footer';
+import PageSeo from '../components/shared/PageSeo';
+import { PROGRAMS } from '../config/programs';
 
-import heroImage from '../assets/hero-paramedics.png';
+const HERO_IMAGE = 'https://images.unsplash.com/photo-1634025130850-1d24389e25c7?auto=format&fit=crop&w=1600&q=85';
 
-function PulseIcon(props) {
-  return (
-    <svg viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M0 12H9L11.5 4L15.5 20L18.5 12H32" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function CapIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M12 3L2 8L12 13L22 8L12 3Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M6 10.5V16C6 16 8.5 18.5 12 18.5C15.5 18.5 18 16 18 16V10.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M22 8V14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
 function ArrowIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
-function UserIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <circle cx="12" cy="8" r="3.6" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M4.5 20C5.5 16 8.4 14.2 12 14.2C15.6 14.2 18.5 16 19.5 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
+function ScenarioIcon(props) {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" strokeWidth="1.7" /><path d="M8 8h8M8 12h5M8 16h7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>;
 }
-function BookIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M4 5.5C4 4.7 4.7 4 5.5 4H11V19.5H5.5C4.7 19.5 4 18.8 4 18V5.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M20 5.5C20 4.7 19.3 4 18.5 4H13V19.5H18.5C19.3 19.5 20 18.8 20 18V5.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  );
+function ReferenceIcon(props) {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5A2.5 2.5 0 0 1 20 21V5.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>;
 }
-function ClipboardIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <rect x="5" y="4.5" width="14" height="17" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M9 4.5C9 3.7 9.7 3 10.5 3H13.5C14.3 3 15 3.7 15 4.5V5.5H9V4.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M8.5 13L10.7 15.2L15.5 10.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function TrendIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M4 19V13M9.5 19V9M15 19V14.5M20 19V6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M4 9L9.5 4L15 8L20 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15.5 3H20V7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+function PulseIcon(props) {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}><path d="M3 12h4l2.2-5 4 10 2.3-5H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 function ShieldIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-      <path d="M12 3L19 5.5V11C19 15.5 16 18.7 12 21C8 18.7 5 15.5 5 11V5.5L12 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M8.7 12L10.8 14.1L15.3 9.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}><path d="M12 3 19 6v5c0 4.3-2.9 7.7-7 10-4.1-2.3-7-5.7-7-10V6l7-3Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="m8.7 12 2.1 2.1 4.6-4.6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-const FEATURES = [
-  { icon: BookIcon, title: 'Structured Learning', desc: 'Well-organized courses and modules.' },
-  { icon: ClipboardIcon, title: 'Assess Knowledge', desc: 'Quizzes, exams, and skill assessments.' },
-  { icon: TrendIcon, title: 'Track Progress', desc: 'Monitor performance and achievements.' },
-  { icon: ShieldIcon, title: 'Learn Anywhere', desc: 'Access anytime, on any device.' },
+const PROGRAM_META = {
+  EMT: { eyebrow: 'Emergency medical technician', focus: 'First response, BLS, trauma, medical emergencies, and Kenya EMS cases.' },
+  Paramedic: { eyebrow: 'Paramedicine', focus: 'Advanced assessment, ACLS, critical care decisions, operations, and complex cases.' },
+  Nursing: { eyebrow: 'KMTC diploma nursing', focus: 'Clinical nursing decisions across adult, maternal, child, mental, and community health.' },
+};
+
+const EXPERIENCE_STEPS = [
+  { icon: ScenarioIcon, number: '01', title: 'Choose your syllabus module', text: 'Open the programme and topic you are currently training for.' },
+  { icon: PulseIcon, number: '02', title: 'Make clinical decisions', text: 'Work through evolving scenarios with meaningful choices and consequences.' },
+  { icon: ReferenceIcon, number: '03', title: 'Review the evidence', text: 'Use cited reference material during play and in your debrief.' },
+  { icon: ShieldIcon, number: '04', title: 'Build readiness', text: 'Track decision accuracy and protocol adherence by syllabus topic.' },
 ];
 
 export default function Home() {
   return (
-    <div className="marketing-home" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <a className="public-skip-link" href="#main-content">Skip to content</a>
-      <header className="home-navbar">
-        <Link to="/" className="public-brand" aria-label="MedPro home">
-          <img className="home-brand-logo" src="/medpro-logo.png" alt="MedPro" />
-        </Link>
-        <div className="nav-actions">
-          <Link to="/login" className="home-nav-link">
-            Sign in
-          </Link>
-          <Link to="/register" className="btn-solid">
-            Create account <ArrowIcon style={{ width: 14, height: 14 }} />
-          </Link>
-        </div>
+    <div className="simulation-home">
+      <PageSeo title="MedPro | Syllabus-Mapped Clinical Simulations for Kenya" description="MedPro is a syllabus-mapped clinical simulation platform for Kenyan EMT, Paramedic and KMTC Diploma Nursing students. Practise decisions, review cited references and build clinical readiness." path="/" />
+      <header className="simulation-nav">
+        <Link to="/" className="simulation-brand" aria-label="MedPro home"><img src="/medpro-logo.png" alt="MedPro" /></Link>
+        <nav aria-label="Public navigation"><a href="#how-it-works">How it works</a><a href="#programmes">Programmes</a></nav>
+        <div className="simulation-nav-actions"><Link to="/login" className="simulation-sign-in">Sign in</Link><Link to="/register" className="simulation-nav-cta">Create account <ArrowIcon /></Link></div>
       </header>
-
-      <main id="main-content">
-      <section className="split-hero">
-        <div className="split-hero-text">
-          <div className="home-eyebrow">FOR THE NEXT GENERATION OF CLINICIANS</div>
-          <h1>EMT, paramedic &amp; nursing revision.<br /><b>Ready for what’s next.</b></h1>
-          <p className="split-hero-sub">
-            Turn study time into clinical confidence. Practise exam questions, work through patient scenarios, and revisit the topics that matter — wherever you are in your training.
-          </p>
-          <div className="cta">
-            <Link to="/register" className="btn-solid">
-              <CapIcon /> Create your student account <ArrowIcon style={{ width: 14, height: 14 }} />
-            </Link>
-            <Link to="/login" className="btn-outline">
-              <UserIcon /> Sign in
-            </Link>
+      <main>
+        <section className="simulation-hero">
+          <img src={HERO_IMAGE} alt="Emergency responders beside an ambulance at night" fetchPriority="high" />
+          <div className="simulation-hero-overlay" />
+          <div className="simulation-hero-copy">
+            <span className="simulation-kicker">Kenyan clinical simulation platform</span>
+            <h1>Practise the decisions that matter <em>before the call.</em></h1>
+            <p>MedPro turns your syllabus into interactive clinical scenarios for EMT, Paramedic, and KMTC Diploma Nursing training.</p>
+            <div className="simulation-hero-actions"><Link to="/register" className="simulation-primary-cta">Explore simulations <ArrowIcon /></Link><a className="simulation-text-cta" href="#how-it-works">See how it works <ArrowIcon /></a></div>
+            <p className="simulation-hero-note"><ShieldIcon /> Educational simulation with cited reference support. Not clinical direction.</p>
           </div>
-        </div>
-        <div className="split-hero-image">
-          <img src={heroImage} alt="Emergency medical professionals preparing for patient care" loading="eager" fetchpriority="high" />
-        </div>
-      </section>
-
-      <section className="feature-strip">
-        {FEATURES.map((f) => {
-          const Icon = f.icon;
-          return (
-            <div className="feature-item" key={f.title}>
-              <Icon className="feature-icon" />
-              <h3>{f.title}</h3>
-              <p>{f.desc}</p>
-            </div>
-          );
-        })}
-      </section>
-
-      <section className="home-section" aria-labelledby="program-heading">
-        <div className="section-kicker">FIND YOUR FOCUS</div>
-        <h2 id="program-heading">Clinical learning, with a clear direction.</h2>
-        <p className="section-lead">Study support for learners in Kenya and beyond. Choose a study track or explore the clinical foundations shared across healthcare.</p>
-        <div className="program-cards">
-          <article><span className="program-number">01 / EMT</span><h3>Build your emergency care foundation</h3><p>Revise EMT topics including patient assessment, airway management, trauma, and emergency care with questions and case-based practice.</p><Link to="/emt-revision">Explore EMT revision →</Link></article>
-          <article><span className="program-number">02 / PARAMEDIC</span><h3>Think through the next clinical decision</h3><p>Support your paramedic studies with clinical scenarios, exam practice, flashcards, and structured revision resources.</p><Link to="/paramedic-revision">Explore paramedic study →</Link></article>
-          <article><span className="program-number">03 / NURSING</span><h3>Connect the fundamentals of patient care</h3><p>Begin nursing revision with a starter bank covering patient assessment, infection prevention, communication, and medication safety. Eight questions across four fundamentals modules.</p><Link to="/nursing-revision">Explore nursing revision →</Link></article>
-        </div>
-      </section>
-      <section className="home-study-banner"><div><div className="section-kicker">A SMALL HABIT. A STRONGER FOUNDATION.</div><h2>Practise. Reflect. Keep moving forward.</h2><p>Use practice questions to identify gaps, revisit a topic with flashcards, then apply what you’ve learned to a clinical case.</p></div><Link to="/register" className="btn-solid">Build your study routine →</Link></section>
-      <section className="home-section home-faq" id="study-faq" aria-labelledby="faq-heading"><div className="section-kicker">BEFORE YOU GET STARTED</div><h2 id="faq-heading">Your study questions, answered.</h2>
-        <details><summary>What can I use for EMT and paramedic exam preparation?</summary><p>MedProHub brings together practice questions, clinical cases, flashcards, and revision resources to supplement your EMT or paramedic training. Available content depends on your account and subscription.</p></details>
-        <details><summary>Can nursing students use MedProHub?</summary><p>Nursing students can register and select their own revision track. Choose the Nursing track for a starter bank of eight fundamentals questions across four modules. It is not a complete nursing curriculum or nursing licensing exam course.</p></details>
-        <details><summary>Is MedProHub a qualification or an accredited training college?</summary><p>MedProHub is a supplementary study platform. It does not replace accredited training, clinical supervision, or professional certification.</p></details>
-        <details><summary>How do I get started?</summary><p>Create a student account, choose the EMT, Paramedic, or Nursing track, and sign in to explore the learning platform. Check the subscription page for current access and pricing.</p></details>
-      </section>
-      <section className="home-section" aria-labelledby="revision-guides-heading"><div className="section-kicker">FREE STUDY GUIDES</div><h2 id="revision-guides-heading">Read, revise and check your understanding.</h2><GuideCards/><Link className="guide-reading-link" to="/revision-guides">Browse revision guides →</Link></section>
+          <aside className="simulation-hero-card" aria-label="Scenario experience preview"><span>Scenario player</span><strong>Road traffic incident</strong><p>Adult patient with altered consciousness</p><div><b>Decision 02 of 05</b><i><span /></i></div></aside>
+        </section>
+        <section className="simulation-proof" aria-label="MedPro value proposition">
+          <p><b>Real context</b><span>Kenyan emergency scenarios</span></p><p><b>Syllabus mapped</b><span>Built around your programme</span></p><p><b>Source traceable</b><span>References behind every scenario</span></p><p><b>Progress that matters</b><span>Decision accuracy by topic</span></p>
+        </section>
+        <section className="simulation-intro" id="how-it-works"><div><span className="simulation-kicker dark">The MedPro approach</span><h2>Not more notes. <em>More clinical reasoning.</em></h2></div><p>Instead of simply consuming revision material, you work through a clinical situation, choose what to do next, and see how your decisions affect the patient, scene, and outcome.</p></section>
+        <section className="simulation-journey" aria-label="How MedPro works">
+          {EXPERIENCE_STEPS.map(({ icon: Icon, number, title, text }) => <article key={number}><div className="simulation-step-icon"><Icon /></div><span>{number}</span><h3>{title}</h3><p>{text}</p></article>)}
+        </section>
+        <section className="simulation-programmes" id="programmes">
+          <div className="simulation-section-heading"><span className="simulation-kicker dark">Three programmes. One simulation engine.</span><h2>Your pathway stays <em>your pathway.</em></h2><p>Every dashboard, module, scenario, reference, and progress signal is filtered to the programme you select.</p></div>
+          <div className="simulation-programme-grid">
+            {PROGRAMS.map((program, index) => { const meta = PROGRAM_META[program.id]; return <article key={program.id} className={`simulation-programme-card simulation-programme-${program.id.toLowerCase()}`}><span>0{index + 1}</span><p className="simulation-programme-eyebrow">{meta.eyebrow}</p><h3>{program.label}</h3><p>{meta.focus}</p><Link to={`/${program.id.toLowerCase()}`}>Explore pathway <ArrowIcon /></Link></article>; })}
+          </div>
+        </section>
+        <section className="simulation-reference"><div className="simulation-reference-visual"><ReferenceIcon /><span>Reference drawer</span><p>Approved textbook and Kenyan protocol citations, available when learners need context.</p></div><div><span className="simulation-kicker dark">Support decisions with evidence</span><h2>Reference material is there when it matters.</h2><p>MedPro keeps approved sources behind the scenario. Learners can open a focused Reference Drawer during play and see the relevant citation again in their debrief.</p><ul><li>Approved source material, not invented clinical advice</li><li>References linked to the active decision point</li><li>Clear debriefs for reflection and instructor review</li></ul></div></section>
+        <section className="simulation-final-cta"><span className="simulation-kicker">Start with the programme you are studying</span><h2>Build confidence through <em>clinical decisions.</em></h2><p>Create your learner account, select your pathway, and start with the simulations mapped to it.</p><Link to="/register" className="simulation-primary-cta">Create account <ArrowIcon /></Link></section>
       </main>
-      <div className="home-footer-line">MedProHub · Keep learning. Be ready.</div>
-
       <Footer />
     </div>
   );

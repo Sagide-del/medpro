@@ -15,6 +15,7 @@ import Home from './pages/Home';
 import RevisionLanding from './pages/RevisionLanding';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ProgramLanding from './pages/ProgramLanding';
 
 const StudentAssessments = lazy(() => import('./components/student/Assessments'));
 const StudentDashboard = lazy(() => import('./components/student/Dashboard'));
@@ -172,6 +173,17 @@ const LECTURIO_STUDENT_LINKS = [
 const lecturioNavEnabled = import.meta.env.VITE_LECTURIO_NAV_ENABLED !== 'false';
 const typographyV2Enabled = import.meta.env.VITE_TYPOGRAPHY_V2_ENABLED !== 'false';
 
+function StudentWorkspaceLayout() {
+  const { user } = useAuth();
+  const nursing = user?.program === 'Nursing';
+  const links = (lecturioNavEnabled ? LECTURIO_STUDENT_LINKS : STUDENT_LINKS).map((group) => {
+    if (!group.group) return group;
+    if (group.group !== 'Revision' || !nursing) return group;
+    return { ...group, items: group.items.map((item) => item.label === 'Kenya EMS Cases' ? { ...item, label: 'Clinical Case Library', to: '/student/published-cases' } : item) };
+  });
+  return <Layout links={links} roleLabel="" />;
+}
+
 
 const SUPERADMIN_LINKS = [
   {
@@ -325,9 +337,12 @@ function AppRoutes() {
         <Route path="/nursing-revision" element={<RevisionLanding page={REVISION_PAGES[2]} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/nursing" element={<ProgramLanding />} />
+        <Route path="/emt" element={<ProgramLanding />} />
+        <Route path="/paramedic" element={<ProgramLanding />} />
 
 
-        <Route element={<RequireRole role="student"><RequireStudentSubscription><Layout links={lecturioNavEnabled ? LECTURIO_STUDENT_LINKS : STUDENT_LINKS} roleLabel="" /></RequireStudentSubscription></RequireRole>}>
+        <Route element={<RequireRole role="student"><RequireStudentSubscription><StudentWorkspaceLayout /></RequireStudentSubscription></RequireRole>}>
           <Route path="/student" element={<Navigate to={lecturioNavEnabled ? '/student/dashboard' : '/student/mcq-questions'} replace />} />
           <Route path="/student/study-planner" element={<StudentStudyPlanner />} />
           <Route path="/student/my-content" element={<StudentMyContent />} />

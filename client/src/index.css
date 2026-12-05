@@ -6345,15 +6345,15 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }.main { min-width: 0; 
 .auth-card { grid-template-columns: minmax(280px, .92fr) minmax(360px, 1.08fr); max-width: 980px; }
 .auth-brand-panel { position: relative; isolation: isolate; justify-content: flex-end; min-height: 540px; overflow: hidden; padding: 42px; background: linear-gradient(180deg, rgba(4, 34, 68, .28), rgba(3, 25, 52, .96)), var(--auth-hero-image) center / cover no-repeat; }
 .auth-brand-panel::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(120deg, rgba(4, 31, 63, .82), rgba(6, 89, 145, .18)); content: ''; }
-.auth-brand-link { align-self: flex-start; display: inline-flex; align-items: center; max-width: 245px; padding: 9px 12px; background: rgba(255, 255, 255, .96); border-radius: 10px; box-shadow: 0 8px 22px rgba(0, 20, 45, .2); }
-.auth-brand-link img { width: 218px; filter: none; }
+.auth-brand-link { align-self: center; display: inline-flex; align-items: center; max-width: 310px; padding: 13px 18px; background: rgba(255, 255, 255, .96); border-radius: 14px; box-shadow: 0 10px 26px rgba(0, 20, 45, .24); }
+.auth-brand-link img { width: 270px; max-width: 100%; filter: none; }
 .auth-brand-copy { margin-top: auto; }
 .auth-brand-copy > span { color: #91d4ff; font: 700 10px Roboto, sans-serif; letter-spacing: .14em; }
 .auth-brand-copy h2 { margin: 8px 0 5px; color: #fff; font: 700 26px/1.2 Merriweather, serif; }
 .auth-brand-copy p { margin: 0; color: #d9ebf8; }
 .auth-form-panel { display: flex; flex-direction: column; justify-content: center; }
 .auth-form-panel .primary { min-height: 46px; border-radius: 8px; font-weight: 700; }
-@media (max-width: 700px) { .auth-card { grid-template-columns: 1fr; }.auth-brand-panel { min-height: 250px; padding: 26px; }.auth-brand-link img { width: 176px; }.auth-brand-copy h2 { font-size: 22px; }.auth-form-panel { min-height: 500px; } }
+@media (max-width: 700px) { .auth-card { grid-template-columns: 1fr; }.auth-brand-panel { min-height: 250px; padding: 26px; }.auth-brand-link img { width: 190px; }.auth-brand-copy h2 { font-size: 22px; }.auth-form-panel { min-height: 500px; } }
 /* Professional podcast library: keep the listening path visually separate from submissions. */
 .podcast-page-head { align-items: flex-end; }
 .podcast-page-count { display: inline-flex; align-items: center; gap: 8px; color: #5b78a1; font-size: 13px; white-space: nowrap; }

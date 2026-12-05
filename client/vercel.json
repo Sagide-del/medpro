@@ -29,14 +29,6 @@
       "destination": "/nursing-revision.html"
     },
     {
-      "source": "/login",
-      "destination": "/login.html"
-    },
-    {
-      "source": "/register",
-      "destination": "/register.html"
-    },
-    {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }

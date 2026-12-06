@@ -124,7 +124,7 @@ export default function Simulations() {
   const [capsules, setCapsules] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [capsule, setCapsule] = useState(null); const [session, setSession] = useState(null); const [report, setReport] = useState(null); const [subscription, setSubscription] = useState(null);
   function load() { setLoading(true); api('/simulation-capsules/catalog').then((data) => setCapsules(data.capsules || [])).catch((err) => { if (err.code === 'SUBSCRIPTION_REQUIRED') setSubscription(err.subscription); else setError(err.message || 'Unable to load assessments.'); }).finally(() => setLoading(false)); }
   useEffect(load, []);
-  async function begin() { setLoading(true); try { const data = await api(`/simulation-capsules/${capsule.capsule_id}/sessions`, { method: 'POST' }); setCapsule(data.capsule); setSession(data.session); } catch (err) { setError(err.message || 'Unable to start assessment.'); } finally { setLoading(false); } }
+  async function begin() { setLoading(true); try { const data = await api(`/simulation-capsules/${capsule.capsule_id}/sessions`, { method: 'POST' }); setCapsule(data.capsule); setSession(data.session); } catch (err) { setSession(null); setCapsule(null); setError(err.message || 'No published assessment is available for your enrolled programme.'); } finally { setLoading(false); } }
   const reset = () => { setReport(null); setSession(null); setCapsule(null); load(); };
   if (subscription) return <SubscriptionPrompt subscription={subscription} title="Clinical assessment access required" />;
   if (report) return <AuditReport report={report} onReturn={reset} />;

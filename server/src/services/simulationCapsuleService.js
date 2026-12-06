@@ -114,3 +114,12 @@ export async function scoreSession(sessionId, userId, actionIds) {
   await query(`UPDATE simulation_capsule_sessions SET action_log=$2, score_report=$3, completed_at=now() WHERE session_id=$1`, [sessionId, JSON.stringify([...selected]), JSON.stringify(report)]);
   return report;
 }
+
+export async function getSessionReport(sessionId, userId) {
+  const { rows } = await query(
+    `SELECT cs.score_report, cs.completed_at, sc.title, sc.program FROM simulation_capsule_sessions cs
+     JOIN simulation_capsules sc ON sc.capsule_id=cs.capsule_id
+     WHERE cs.session_id=$1 AND cs.student_id=$2`, [sessionId, userId]
+  );
+  return rows[0] || null;
+}

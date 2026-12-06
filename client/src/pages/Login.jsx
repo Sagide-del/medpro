@@ -53,7 +53,7 @@ export default function Login() {
       const destination=sessionDestination(sessionStorage.getItem('medpro_return_to'),user.role);
       sessionStorage.removeItem('medpro_return_to');
       sessionStorage.removeItem('medpro_session_expired');
-      navigate(destination || (isStudent?'/student/dashboard':homeForRole(user.role)),{replace:true});
+      navigate(destination || homeForRole(user.role),{replace:true});
     } catch (err) {
       setError(err.message);
     } finally {

@@ -148,40 +148,18 @@ const ADMIN_LINKS = [
   { to: '/admin/revenue', label: 'Revenue' },
 ];
 
-const LECTURIO_STUDENT_LINKS = [
-  { group: 'Home', items: [{ to: '/student/dashboard', label: 'Dashboard', end: true, icon: 'dashboard' }] },
-  { group: 'Revision', items: [
-    { to: '/student/question-bank', label: 'Question Bank', icon: 'exam' },
-    { to: '/student/mock-prep-tests', label: 'Psychometric Test', icon: 'practice' },
-    { to: '/student/study-planner', label: 'Study Plans', icon: 'calendar' },
-    { to: '/student/learn/kenya-ems', label: 'Kenya EMS Cases', icon: 'cases' },
-  ] },
-  { group: 'Progress', items: [
-    { to: '/student/progress-analytics', label: 'Performance', icon: 'progress' },
-  ] },
-  { group: 'Resources', items: [
-    { to: '/student/my-content', label: 'Resources', icon: 'learn', end: true },
-    { to: '/student/study-guides', label: 'Study Guides', icon: 'learn', nested: true },
-    { to: '/student/drug-reference', label: 'Drug Reference', icon: 'pill', nested: true },
-    { to: '/student/videos', label: 'Podcasts', icon: 'activity', nested: true },
-    { to: '/student/cheat-sheets', label: 'Cheat Sheets', icon: 'learn', nested: true },
+const STUDENT_PRODUCT_LINKS = [
+  { group: 'Clinical learning', items: [
+    { to: '/student/simulations', label: 'Simulations', end: true, icon: 'cases' },
+    { to: '/student/psychometric-test', label: 'Psychometric Test', icon: 'practice' },
+    { to: '/student/medications', label: 'Medications', icon: 'pill' },
   ] },
   { group: 'Account', items: [{ to: '/student/settings', label: 'Settings', icon: 'settings' }] },
 ];
-
-// New study navigation is the default; set VITE_LECTURIO_NAV_ENABLED=false only to roll back.
-const lecturioNavEnabled = import.meta.env.VITE_LECTURIO_NAV_ENABLED !== 'false';
 const typographyV2Enabled = import.meta.env.VITE_TYPOGRAPHY_V2_ENABLED !== 'false';
 
 function StudentWorkspaceLayout() {
-  const { user } = useAuth();
-  const nursing = user?.program === 'Nursing';
-  const links = (lecturioNavEnabled ? LECTURIO_STUDENT_LINKS : STUDENT_LINKS).map((group) => {
-    if (!group.group) return group;
-    if (group.group !== 'Revision' || !nursing) return group;
-    return { ...group, items: group.items.map((item) => item.label === 'Kenya EMS Cases' ? { ...item, label: 'Clinical Case Library', to: '/student/published-cases' } : item) };
-  });
-  return <Layout links={links} roleLabel="" />;
+  return <Layout links={STUDENT_PRODUCT_LINKS} roleLabel="" />;
 }
 
 
@@ -343,11 +321,12 @@ function AppRoutes() {
 
 
         <Route element={<RequireRole role="student"><RequireStudentSubscription><StudentWorkspaceLayout /></RequireStudentSubscription></RequireRole>}>
-          <Route path="/student" element={<Navigate to={lecturioNavEnabled ? '/student/dashboard' : '/student/mcq-questions'} replace />} />
+          <Route path="/student" element={<Navigate to="/student/simulations" replace />} />
           <Route path="/student/study-planner" element={<StudentStudyPlanner />} />
-          <Route path="/student/my-content" element={<StudentMyContent />} />
+          <Route path="/student/my-content" element={<Navigate to="/student/simulations" replace />} />
           <Route path="/student/study-guides" element={<StudentResourceLibrary kind="guides" />} />
-          <Route path="/student/drug-reference" element={<StudentResourceLibrary kind="drugs" />} />
+          <Route path="/student/medications" element={<StudentResourceLibrary kind="drugs" />} />
+          <Route path="/student/drug-reference" element={<Navigate to="/student/medications" replace />} />
           <Route path="/student/clinical-protocols" element={<Navigate to="/student/study-guides" replace />} />
           <Route path="/student/notes" element={<StudentNotes />} />
           <Route path="/student/learning-paths" element={<StudentLearningPaths />} />
@@ -357,7 +336,7 @@ function AppRoutes() {
           <Route path="/student/bookmarks" element={<StudentBookmarks />} />
           <Route path="/student/kenya-ems-hub" element={<StudentKenyaEMSHub />} />
           <Route path="/student/clinical-cases" element={<Navigate to="/student/mock-prep-tests" replace />} />
-          <Route path="/student/dashboard" element={<StudentDashboard />} />
+          <Route path="/student/dashboard" element={<Navigate to="/student/simulations" replace />} />
           <Route path="/student/settings" element={<StudentSettings />} />
           <Route path="/student/exam-preparation" element={<StudentExamPreparation />} />
           <Route path="/student/exam-center" element={<StudentExamPreparation />} />
@@ -383,9 +362,10 @@ function AppRoutes() {
           <Route path="/student/mcq-questions/:id" element={<StudentAssessments />} />
           <Route path="/student/mcq/mock-pretest" element={<StudentMockPreTest />} />
           <Route path="/student/mock-prep-tests" element={<StudentPsychometricTest />} />
+          <Route path="/student/psychometric-test" element={<StudentPsychometricTest />} />
           <Route path="/student/mock-prep-tests/:id" element={<StudentAssessments />} />
-          <Route path="/student/question-bank" element={<StudentAssessments />} />
-          <Route path="/student/question-bank/:id" element={<StudentAssessments />} />
+          <Route path="/student/question-bank" element={<Navigate to="/student/simulations" replace />} />
+          <Route path="/student/question-bank/:id" element={<Navigate to="/student/simulations" replace />} />
           <Route path="/student/mock-exams" element={<StudentAssessments />} />
           <Route path="/student/mock-exams/:id" element={<StudentAssessments />} />
           <Route path="/student/cats" element={<StudentAssessments />} />

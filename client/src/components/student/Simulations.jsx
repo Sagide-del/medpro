@@ -34,9 +34,19 @@ function VitalsGrid({ vitals }) {
   );
 }
 
-function SkillPicker({ catalog, onGenerate, latestResult }) {
+const MENTAL_HEALTH_TERMS = /mental|behavio(?:u)?r|agitat|de-escalat|suicid|psychosis|delirium|capacity|safeguard|substance|communication/i;
+
+function programmeProfile(program) {
+  const normalized = String(program || '').toLowerCase();
+  if (normalized.includes('nurs')) return { label: 'Nursing clinical assessment', focus: 'Mental state assessment, therapeutic communication, care planning, safeguarding, and referral.', tag: 'Diploma Nursing' };
+  if (normalized.includes('paramedic')) return { label: 'Paramedic clinical assessment', focus: 'Scene safety, differential considerations, capacity, escalation, and coordinated transport decisions.', tag: 'Paramedic' };
+  return { label: 'EMT clinical assessment', focus: 'Scene safety, verbal de-escalation, recognition of risk, and timely escalation or transport.', tag: 'EMT' };
+}
+
+function SkillPicker({ catalog, onGenerate, latestResult, program }) {
   const [type, setType] = useState('');
   const [skills, setSkills] = useState([]);
+  const [mentalHealthOpen, setMentalHealthOpen] = useState(false);
 
   const scenarioTypes = Array.from(new Set((catalog || []).map((item) => item.scenario_type).filter(Boolean)));
   const skillGroups = Array.from(
@@ -56,6 +66,18 @@ function SkillPicker({ catalog, onGenerate, latestResult }) {
     (!type || item.scenario_type === type)
     && (!skills.length || skills.includes(item.skill))
   )).length;
+  const profile = programmeProfile(program);
+  const mentalHealthSkills = Array.from(new Set((catalog || [])
+    .filter((item) => MENTAL_HEALTH_TERMS.test(`${item.category || ''} ${item.skill || ''} ${item.scenario_type || ''}`))
+    .map((item) => item.skill)
+    .filter(Boolean)));
+  const mentalHealthCount = (catalog || []).filter((item) => mentalHealthSkills.includes(item.skill)).length;
+
+  function openMentalHealthModule() {
+    setType('');
+    setSkills(mentalHealthSkills);
+    setMentalHealthOpen(true);
+  }
 
   return (
     <>
@@ -82,6 +104,29 @@ function SkillPicker({ catalog, onGenerate, latestResult }) {
           </div>
         </div>
       )}
+
+      <section className="mental-health-module" aria-labelledby="mental-health-title">
+        <div className="mental-health-module__topline">
+          <span>Clinical assessment module</span>
+          <span className="mental-health-module__programme">{profile.tag}</span>
+        </div>
+        <div className="mental-health-module__content">
+          <div className="mental-health-module__icon" aria-hidden="true">+</div>
+          <div className="mental-health-module__copy">
+            <h2 id="mental-health-title">Mental Health &amp; Behavioural Crisis</h2>
+            <p>{profile.focus}</p>
+            <div className="mental-health-module__topics" aria-label="Mental health learning areas">
+              <span>Acute agitation</span><span>Suicide-risk recognition</span><span>Capacity &amp; safeguarding</span><span>Therapeutic communication</span>
+            </div>
+          </div>
+          <div className="mental-health-module__actions">
+            <span>{mentalHealthCount} published simulation{mentalHealthCount === 1 ? '' : 's'}</span>
+            <button type="button" className="mental-health-module__button" onClick={openMentalHealthModule} disabled={mentalHealthCount === 0}>Explore module</button>
+          </div>
+        </div>
+        {mentalHealthOpen && <div className="mental-health-module__notice" role="status">{mentalHealthCount > 0 ? `The selector below now shows ${mentalHealthCount} published mental-health simulation${mentalHealthCount === 1 ? '' : 's'} for your programme.` : 'Mental-health simulations will appear here as soon as they are reviewed and published for your programme.'}</div>}
+        <p className="mental-health-module__safety">Educational simulation only. Follow approved local protocols, supervision, and emergency referral pathways.</p>
+      </section>
 
       <div className="card">
         <h2>Scenario type</h2>
@@ -455,7 +500,7 @@ export default function Simulations() {
         method: 'POST',
         body: {
           selectedActionIds: selected,
-          program: user.program?.toLowerCase().includes('paramedic') ? 'Paramedic' : 'EMT',
+          program: String(user?.program || '').toLowerCase().includes('nurs') ? 'Nursing' : String(user?.program || '').toLowerCase().includes('paramedic') ? 'Paramedic' : 'EMT',
         },
       });
       setSavedResult(response);
@@ -489,7 +534,7 @@ export default function Simulations() {
   }
 
   if (stage === 'select' || !scenario) {
-    return <SkillPicker catalog={catalog} onGenerate={generate} latestResult={latestResult} />;
+    return <SkillPicker catalog={catalog} onGenerate={generate} latestResult={latestResult} program={user?.program} />;
   }
 
   if (stage === 'brief') return <Brief scenario={scenario} onBegin={() => setStage('assess')} />;

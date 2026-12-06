@@ -15,6 +15,19 @@ function recommendationForScore(score, scenarioMeta, criticalErrors) {
   return `Review ${scenarioMeta.skill} fundamentals before repeating this simulation.`;
 }
 
+// The player only exposes actions within the learner's programme scope. Keep
+// scoring aligned with that same boundary so hidden advanced procedures cannot
+// lower an EMT or Nursing student's competency result.
+function actionIsInProgrammeScope(step, program) {
+  const text = `${step.label || ''} ${step.step_key || ''}`;
+  const normalizedProgram = String(program || 'EMT').toLowerCase();
+  if (normalizedProgram.includes('paramedic')) return true;
+  if (normalizedProgram.includes('nurs')) {
+    return !/\b(io|intubat|supraglottic|manual defib|cardioversion)\b/i.test(text);
+  }
+  return !/\b(iv|io|intubat|supraglottic|manual defib|cardioversion|amiodarone|opioid|12-lead|ecg interpretation|fluid resuscitation)\b/i.test(text);
+}
+
 export const SimulationEngine = {
   async listCatalog() {
     const { rows } = await query(
@@ -122,7 +135,8 @@ export const SimulationEngine = {
   async completeAttempt({ attemptId, selectedActionIds = [], program = 'EMT' }) {
     const attempt = await this.findAttempt(attemptId);
     if (!attempt) return null;
-    const steps = await this.stepsForSimulation(attempt.simulation_id);
+    const steps = (await this.stepsForSimulation(attempt.simulation_id))
+      .filter((step) => actionIsInProgrammeScope(step, program));
     const selected = new Set(selectedActionIds || []);
     const criticalSteps = steps.filter((step) => step.is_critical);
     const correctSteps = steps.filter((step) => step.is_correct);

@@ -211,67 +211,115 @@ function Brief({ scenario, onBegin }) {
       {scenario.important && <div className="alert"><strong>Important:</strong> {scenario.important}</div>}
 
       <div className="card">
-        <button className="primary" onClick={onBegin}>Begin scenario</button>
+        <div className="simulation-prebrief">
+          <span>Quick orientation</span>
+          <div><strong>Patient window</strong><p>Ask focused questions and review observations.</p></div>
+          <div><strong>Action panel</strong><p>Use XABCDE actions that match your scope.</p></div>
+          <div><strong>Information board</strong><p>Keep vital signs and key facts in view.</p></div>
+          <div><strong>Live feedback</strong><p>Use immediate prompts to reassess priorities.</p></div>
+        </div>
+        <p className="simulation-prebrief-note">Your action panel is intentionally limited to the scope of the programme recorded on your account.</p>
+        <button className="primary" onClick={onBegin}>Open simulation workspace</button>
       </div>
     </>
   );
 }
 
-function Assess({ scenario, onSubmit }) {
-  const [selected, setSelected] = useState([]);
-  const findings = Array.isArray(scenario.findings) ? scenario.findings : [];
-  const findingsText = findings.length ? findings.join('. ') : `${scenario.title || scenario.skill || 'Simulation'} actions review`;
+const ACTION_DOMAINS = [
+  ['X', 'Catastrophic haemorrhage', /tourniquet|haemorrhage|hemorrhage|bleed/i],
+  ['A', 'Airway', /airway|opa|npa|suction|intubat|supraglottic/i],
+  ['B', 'Breathing', /bvm|ventilat|oxygen|respirat|breath|nebul/i],
+  ['C', 'Circulation', /cpr|aed|defib|cardiovert|pulse|iv|io|fluid|chest|cardiac/i],
+  ['D', 'Disability', /gcs|neuro|pupil|glucose|seizure|mental|conscious/i],
+  ['E', 'Exposure & environment', /exposure|splint|wound|temperature|spinal|immobil/i],
+];
+const EMT_RESTRICTED_ACTIONS = /\b(iv|io|intubat|supraglottic|manual defib|cardioversion|amiodarone|opioid|12-lead|ecg interpretation|fluid resuscitation)\b/i;
+const NURSING_RESTRICTED_ACTIONS = /\b(io|intubat|supraglottic|manual defib|cardioversion)\b/i;
 
-  function toggle(id) {
-    setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+function actionDomain(action) {
+  const text = `${action.label || ''} ${action.step_key || ''}`;
+  return ACTION_DOMAINS.find(([, , expression]) => expression.test(text))?.[0] || 'Other';
+}
+
+function isActionInScope(action, program) {
+  const text = `${action.label || ''} ${action.step_key || ''}`;
+  if (String(program).toLowerCase().includes('paramedic')) return true;
+  if (String(program).toLowerCase().includes('nurs')) return !NURSING_RESTRICTED_ACTIONS.test(text);
+  return !EMT_RESTRICTED_ACTIONS.test(text);
+}
+
+function scenarioVitals(vitals = {}) {
+  return [
+    ['HR', vitals.hr || '--'], ['RR', vitals.rr || '--'], ['BP', vitals.bp || '--'], ['SpO2', vitals.spo2 || '--'], ['LOC', vitals.loc || 'Alert'],
+  ];
+}
+
+function Assess({ scenario, onSubmit, program }) {
+  const [selected, setSelected] = useState([]);
+  const [openDomain, setOpenDomain] = useState('A');
+  const [feedback, setFeedback] = useState('Begin with scene safety, then work through the primary survey.');
+  const [message, setMessage] = useState('');
+  const [conversation, setConversation] = useState([{ speaker: 'Patient', text: scenario.dispatch || 'I need help. Please tell me what is happening.' }]);
+  const findings = Array.isArray(scenario.findings) ? scenario.findings : [];
+  const scopedActions = scenario.actions.filter((action) => isActionInScope(action, program));
+  const groupedActions = ACTION_DOMAINS.map(([key, label]) => ({ key, label, actions: scopedActions.filter((action) => actionDomain(action) === key) }))
+    .filter((group) => group.actions.length > 0);
+  const otherActions = scopedActions.filter((action) => actionDomain(action) === 'Other');
+  if (otherActions.length) groupedActions.push({ key: 'O', label: 'Clinical communication & escalation', actions: otherActions });
+
+  function recordAction(action) {
+    if (selected.includes(action.id)) return;
+    setSelected((current) => [...current, action.id]);
+    if (action.harmful) setFeedback(`Warning: ${action.label} is not appropriate at this point. Reassess your priorities.`);
+    else if (action.correct) setFeedback(`Action recorded: ${action.label}. Continue your structured assessment.`);
+    else setFeedback(`Action recorded: ${action.label}. Consider whether a higher-priority action is still outstanding.`);
+  }
+
+  function sendMessage(event) {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text) return;
+    setConversation((current) => [...current, { speaker: 'You', text }, { speaker: 'Patient', text: 'The patient acknowledges you, but you need to continue assessment and treatment.' }]);
+    setMessage('');
   }
 
   return (
-    <>
-      <div className="page-head">
-        <div><h1>{scenario.skill}</h1><div className="sub">Assessment findings and initial vital signs</div></div>
-        <SpeakButton text={findingsText} label="Read findings" />
+    <section className="simulation-player" aria-label="Clinical simulation player">
+      <header className="simulation-player__header">
+        <div><span className="simulation-player__eyebrow">Live clinical simulation · {program || 'EMT'}</span><h1>{scenario.title || scenario.skill}</h1><p>{scenario.category || 'Clinical assessment'} · Actions are limited to your scope of practice.</p></div>
+        <SpeakButton text={`${scenario.dispatch || ''} ${findings.join('. ')}`} label="Read scenario" />
+      </header>
+
+      <div className="simulation-player__layout">
+        <aside className="simulation-info-board" aria-label="Patient information board">
+          <div className="simulation-panel-title"><span>Patient information</span><strong>Initial assessment</strong></div>
+          <div className="simulation-patient-summary"><PatientAvatar status="distress" label="Patient appears anxious" /><div><strong>Adult patient</strong><span>Chief concern: {scenario.skill || 'Undifferentiated emergency'}</span></div></div>
+          <div className="simulation-vitals-grid">{scenarioVitals(scenario.initialVitals).map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+          {String(program).toLowerCase().includes('paramedic') && <div className="simulation-rhythm-card"><span>Rhythm display</span><strong>Attach monitor to assess</strong></div>}
+          {String(program).toLowerCase().includes('nurs') && <div className="simulation-rhythm-card"><span>Patient chart</span><strong>Document findings and escalation</strong></div>}
+        </aside>
+
+        <main className="simulation-patient-window">
+          <div className="simulation-panel-title"><span>Patient window</span><strong>Conversation and observations</strong></div>
+          <div className="simulation-conversation">
+            {conversation.map((item, index) => <div className={`simulation-message simulation-message--${item.speaker === 'You' ? 'student' : 'patient'}`} key={`${item.speaker}-${index}`}><span>{item.speaker}</span><p>{item.text}</p></div>)}
+            {findings.map((finding, index) => <div className="simulation-observation" key={index}>Observation: {finding}</div>)}
+          </div>
+          <form className="simulation-chat-form" onSubmit={sendMessage}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ask the patient a focused question..." aria-label="Ask the patient a focused question" /><button type="submit">Send</button></form>
+        </main>
+
+        <aside className="simulation-action-panel" aria-label="Clinical action panel">
+          <div className="simulation-panel-title"><span>Action panel</span><strong>XABCDE</strong></div>
+          <p className="simulation-action-panel__hint">Choose an action when it is clinically appropriate. Recorded actions are saved with your attempt.</p>
+          <div className="simulation-action-accordions">
+            {groupedActions.map((group) => <section key={group.key} className="simulation-action-group"><button type="button" className="simulation-action-group__toggle" aria-expanded={openDomain === group.key} onClick={() => setOpenDomain(openDomain === group.key ? '' : group.key)}><span>{group.key}</span><strong>{group.label}</strong><b>{openDomain === group.key ? '−' : '+'}</b></button>{openDomain === group.key && <div className="simulation-action-group__body">{group.actions.map((action) => <button type="button" key={action.id} className={`simulation-action ${selected.includes(action.id) ? 'recorded' : ''}`} disabled={selected.includes(action.id)} onClick={() => recordAction(action)}>{selected.includes(action.id) ? 'Recorded' : action.label}</button>)}</div>}</section>)}
+          </div>
+          <button className="primary simulation-complete-button" disabled={selected.length === 0} onClick={() => onSubmit(selected)}>Proceed to reassessment</button>
+        </aside>
       </div>
 
-      <SimScene>
-        <ResponderAvatar pose="assessing" label="Assessing" />
-        {scenario.initialVitals ? <PatientAvatar status="distress" label={scenario.initialVitals.skin} /> : <ResponderAvatar pose="radio" label="Scenario loaded" />}
-      </SimScene>
-
-      {findings.length > 0 && (
-        <div className="card">
-          <h2>Pertinent Information / Findings</h2>
-          <ul style={{ paddingLeft: 18, lineHeight: 1.8 }}>
-            {findings.map((finding, index) => <li key={index}>{finding}</li>)}
-          </ul>
-        </div>
-      )}
-
-      {scenario.initialVitals && (
-        <div className="card">
-          <h2>Initial Vital Signs</h2>
-          <VitalsGrid vitals={scenario.initialVitals} />
-        </div>
-      )}
-
-      <div className="card">
-        <h2>What do you do?</h2>
-        <p style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginBottom: 12 }}>
-          Select every action you would take in protocol order. Your saved score will measure decisions, critical errors, completion, and protocol compliance.
-        </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 8 }}>
-          {scenario.actions.map((action) => (
-            <label key={action.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400, fontSize: 13.5, marginBottom: 0 }}>
-              <input type="checkbox" style={{ width: 'auto' }} checked={selected.includes(action.id)} onChange={() => toggle(action.id)} />
-              {action.label || action.step_key}
-            </label>
-          ))}
-        </div>
-        <button className="primary" style={{ marginTop: 16 }} disabled={selected.length === 0} onClick={() => onSubmit(selected)}>
-          Confirm actions
-        </button>
-      </div>
-    </>
+      <footer className="simulation-feedback-strip" role="status"><span>Live feedback</span><p>{feedback}</p><strong>{selected.length} action{selected.length === 1 ? '' : 's'} recorded</strong></footer>
+    </section>
   );
 }
 
@@ -538,7 +586,7 @@ export default function Simulations() {
   }
 
   if (stage === 'brief') return <Brief scenario={scenario} onBegin={() => setStage('assess')} />;
-  if (stage === 'assess') return <Assess scenario={scenario} onSubmit={(selected) => { setSelectedActions(selected); setStage('outcome'); }} />;
+  if (stage === 'assess') return <Assess scenario={scenario} program={user?.program || 'EMT'} onSubmit={(selected) => { setSelectedActions(selected); setStage('outcome'); }} />;
   if (stage === 'outcome') return <Outcome scenario={scenario} selected={selectedActions} onContinue={() => setStage('reassess')} />;
   if (stage === 'reassess') return <Reassessment scenario={scenario} onDone={() => setStage('debrief')} />;
 

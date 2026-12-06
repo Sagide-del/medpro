@@ -51,6 +51,7 @@ const files = [
   'migration_026_content_management_registry.sql',
   'migration_027_question_program_scope.sql',
   'migration_028_paramedic_curriculum.sql',
+  'migration_029_simulation_capsules.sql',
 ];
 
 if (!process.env.DATABASE_URL) {

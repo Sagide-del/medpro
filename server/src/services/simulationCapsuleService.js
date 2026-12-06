@@ -70,7 +70,14 @@ export async function verifyAndPublish(id, userId) {
 }
 
 export async function startSession(capsule, userId, program) {
-  const opening = { role: 'patient', text: capsule.vignette?.chief_complaint || 'I need help.', at: new Date().toISOString() };
+  const defaultOpening = capsule.slug === 'emt-motorcyclist-trauma-v1'
+    ? 'Help me... please. My leg... I cannot feel my foot. It hurts so much.'
+    : capsule.vignette?.chief_complaint || 'I need help.';
+  const opening = {
+    role: 'patient',
+    text: capsule.vignette?.patient_opening || defaultOpening,
+    at: new Date().toISOString()
+  };
   const { rows } = await query(
     `INSERT INTO simulation_capsule_sessions (capsule_id,student_id,program,transcript) VALUES ($1,$2,$3,$4) RETURNING *`,
     [capsule.capsule_id, userId, program, JSON.stringify([opening])]
@@ -87,7 +94,14 @@ export async function patientReply(sessionId, userId, message) {
   if (!session) return null;
   const facts = session.vignette?.facts || {};
   const text = String(message || '').toLowerCase();
-  const match = Object.entries(facts).find(([key]) => text.includes(key.replace('_', ' '))) || Object.entries(facts)[0];
+  const aliases = {
+    airway: ['airway', 'talk', 'speaking', 'voice', 'throat'],
+    breathing: ['breath', 'breathing', 'chest', 'short of breath', 'oxygen'],
+    circulation: ['bleeding', 'blood', 'leg', 'dizzy', 'pulse'],
+    neurology: ['head', 'neck', 'conscious', 'alert', 'feel', 'sensation'],
+    scene_safety: ['scene', 'safety', 'traffic', 'ppe', 'danger']
+  };
+  const match = Object.entries(facts).find(([key]) => (aliases[key] || [key.replace('_', ' ')]).some((term) => text.includes(term))) || Object.entries(facts)[0];
   const reply = { role: 'patient', text: match ? String(match[1]) : 'I can only describe what I am feeling. Please continue your assessment.', at: new Date().toISOString(), grounded_fact: match?.[0] || null };
   const transcript = [...asArray(session.transcript), { role: 'student', text: String(message || '').slice(0, 1000), at: new Date().toISOString() }, reply];
   await query(`UPDATE simulation_capsule_sessions SET transcript=$2 WHERE session_id=$1`, [sessionId, JSON.stringify(transcript)]);

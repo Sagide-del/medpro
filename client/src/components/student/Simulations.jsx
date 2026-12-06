@@ -66,6 +66,7 @@ function ExamPlayer({ capsule, session, onExit, onSubmit }) {
   const [activeDomain, setActiveDomain] = useState('X');
   const [seconds, setSeconds] = useState(900);
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState('');
   const facts = capsule.vignette?.facts || {};
   const groups = DOMAINS.map(([key, label]) => ({ key, label, actions: (capsule.actions || []).filter((action) => (action.domain || 'E') === key) })).filter((group) => group.actions.length);
 
@@ -77,13 +78,15 @@ function ExamPlayer({ capsule, session, onExit, onSubmit }) {
 
   useEffect(() => { if (seconds === 0 && !busy) submit(); }, [seconds]);
 
-  async function ask(fact) {
-    if (busy) return;
+  async function ask(event) {
+    event.preventDefault();
+    if (busy || !question.trim()) return;
     setBusy(true);
-    const prompt = `Ask about ${fact.replaceAll('_', ' ')}`;
+    const prompt = question.trim();
+    setQuestion('');
     setMessages((current) => [...current, { role: 'student', text: prompt }]);
     try {
-      const data = await api(`/simulation-capsules/sessions/${session.session_id}/messages`, { method: 'POST', body: { message: fact } });
+      const data = await api(`/simulation-capsules/sessions/${session.session_id}/messages`, { method: 'POST', body: { message: prompt } });
       setMessages((current) => [...current, data.reply]);
     } finally { setBusy(false); }
   }
@@ -105,11 +108,11 @@ function ExamPlayer({ capsule, session, onExit, onSubmit }) {
 
   return (
     <section className="exam-player">
-      <header className="exam-player__header"><div><span>EMT clinical assessment</span><h1>{capsule.title}</h1></div><div className={`exam-player__timer${seconds < 120 ? ' urgent' : ''}`}><small>Time remaining</small><strong>{formatTime(seconds)}</strong></div></header>
-      <div className="exam-player__monitor"><div><span>Patient</span><strong>{capsule.vignette?.patient?.age || 'Adult'} year old {capsule.vignette?.patient?.sex || 'patient'}</strong></div>{Object.entries(facts).slice(0, 4).map(([key, value]) => <div key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{String(value).slice(0, 28)}</strong></div>)}</div>
+      <header className="exam-player__header"><div><span>EMT clinical assessment</span><h1>{capsule.title}</h1></div><div className={`exam-player__timer${seconds < 120 ? ' urgent' : ''}`}><small>Time remaining</small><strong>{formatTime(seconds)}</strong></div><button className="exam-handover" disabled={busy} onClick={submit}>End scenario &amp; handover</button></header>
+      <div className="exam-player__monitor"><div className="monitor-patient"><span>Patient</span><strong>26y male · Trauma</strong></div><div className="monitor-critical"><span>HR</span><strong>128</strong><small>bpm</small></div><div className="monitor-warning"><span>BP</span><strong>90/60</strong><small>mmHg</small></div><div className="monitor-ok"><span>SpO2</span><strong>94</strong><small>%</small></div><div className="monitor-wave"><span>ECG</span><i /></div></div>
       <div className="exam-player__workspace">
-        <main className="exam-patient-window"><div className="exam-panel-title"><span>Patient window</span><strong>{capsule.vignette?.setting}</strong></div><div className="exam-transcript">{messages.map((item, index) => <article className={`exam-message exam-message--${item.role === 'student' ? 'student' : 'patient'}`} key={index}><span>{item.role === 'student' ? 'Student' : 'Patient'}</span><p>{item.text}</p></article>)}</div><div className="exam-prompts"><span>Verified questions</span>{Object.keys(facts).map((fact) => <button key={fact} disabled={busy} onClick={() => ask(fact)}>Ask about {fact.replaceAll('_', ' ')}</button>)}</div></main>
-        <aside className="exam-action-panel"><div className="exam-panel-title"><span>Clinical actions</span><strong>XABCDE</strong></div>{groups.map((group) => <section className="exam-action-group" key={group.key}><button className="exam-action-group__title" onClick={() => setActiveDomain(activeDomain === group.key ? '' : group.key)}><span>{group.key}</span><strong>{group.label}</strong><b>{activeDomain === group.key ? '−' : '+'}</b></button>{activeDomain === group.key && <div>{group.actions.map((action) => <button className={`exam-action${chosen.includes(action.id) ? ' selected' : ''}`} disabled={chosen.includes(action.id)} key={action.id} onClick={() => choose(action)}>{chosen.includes(action.id) ? 'Recorded' : action.label}</button>)}</div>}</section>)}<button className="primary exam-submit" disabled={busy} onClick={submit}>{busy ? 'Submitting...' : 'Submit assessment'}</button></aside>
+        <main className="exam-patient-window"><div className="patient-scene"><img src="/images/motorcyclist-trauma.jpg" alt="Distressed patient after a motorcycle collision" /><span>Scene image · motorcyclist collision</span></div><div className="exam-panel-title"><span>Patient window</span><strong>{capsule.vignette?.setting}</strong></div><div className="exam-transcript">{messages.map((item, index) => <article className={`exam-message exam-message--${item.role === 'student' ? 'student' : 'patient'}`} key={index}><span>{item.role === 'student' ? 'You' : 'Patient'}</span><p>{item.text}</p></article>)}</div><form className="clinical-question" onSubmit={ask}><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Type your clinical question to the patient..." /><button disabled={busy}>Ask patient</button></form></main>
+        <aside className="exam-action-panel"><div className="exam-panel-title"><span>Clinical interventions</span><strong>XABCDE</strong></div>{groups.map((group) => <section className="exam-action-group" key={group.key}><button className="exam-action-group__title" onClick={() => setActiveDomain(activeDomain === group.key ? '' : group.key)}><span>{group.key}</span><strong>{group.label}</strong><b>{activeDomain === group.key ? '−' : '+'}</b></button>{activeDomain === group.key && <div>{group.actions.map((action) => <button className={`exam-action${chosen.includes(action.id) ? ' selected' : ''}`} disabled={chosen.includes(action.id)} key={action.id} onClick={() => choose(action)}>{chosen.includes(action.id) ? 'Recorded' : action.label.replace('Apply a tourniquet', 'Apply CAT Tourniquet (Left Leg)')}</button>)}</div>}</section>)}</aside>
       </div>
       <footer className="exam-player__footer"><span>Exam mode</span><p>Actions and patient prompts are recorded. Feedback is released after submission.</p><button className="ghost" onClick={onExit}>Exit without submitting</button></footer>
     </section>

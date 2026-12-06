@@ -25,7 +25,7 @@ export function verifyCapsule(capsule) {
 
 export async function listStudentCapsules(program) {
   const { rows } = await query(
-    `SELECT capsule_id, slug, title, program, module, version, vignette, actions, verification
+    `SELECT capsule_id, slug, title, program, module, version, vignette, actions, sources, verification
      FROM simulation_capsules WHERE status = 'published' AND program = $1 ORDER BY module, title`, [program]
   );
   return rows;
@@ -37,7 +37,7 @@ export async function listCapsules() {
 }
 
 export async function getCapsule(id) {
-  const { rows } = await query(`SELECT * FROM simulation_capsules WHERE capsule_id = $1 OR slug = $1 LIMIT 1`, [id]);
+  const { rows } = await query(`SELECT * FROM simulation_capsules WHERE capsule_id::text = $1 OR slug = $1 LIMIT 1`, [String(id)]);
   return rows[0] || null;
 }
 

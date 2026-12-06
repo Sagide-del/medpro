@@ -94,6 +94,15 @@ export async function patientReply(sessionId, userId, message) {
   return reply;
 }
 
+export async function recordSessionAction(sessionId, userId, actionId) {
+  const { rows } = await query(`SELECT action_log FROM simulation_capsule_sessions WHERE session_id=$1 AND student_id=$2`, [sessionId, userId]);
+  const session = rows[0];
+  if (!session) return null;
+  const actionLog = [...asArray(session.action_log), { action_id: String(actionId), at: new Date().toISOString() }];
+  await query(`UPDATE simulation_capsule_sessions SET action_log=$2 WHERE session_id=$1`, [sessionId, JSON.stringify(actionLog)]);
+  return actionLog.at(-1);
+}
+
 export async function scoreSession(sessionId, userId, actionIds) {
   const { rows } = await query(
     `SELECT cs.*, sc.title, sc.rubric, sc.sources FROM simulation_capsule_sessions cs JOIN simulation_capsules sc ON sc.capsule_id=cs.capsule_id
@@ -101,7 +110,8 @@ export async function scoreSession(sessionId, userId, actionIds) {
   );
   const session = rows[0];
   if (!session) return null;
-  const selected = new Set(asArray(actionIds));
+  const actionLog = asArray(session.action_log).length ? asArray(session.action_log) : asArray(actionIds).map((actionId) => ({ action_id: actionId, at: new Date().toISOString() }));
+  const selected = new Set(actionLog.map((entry) => entry.action_id));
   const rubric = asArray(session.rubric);
   const evidence = rubric.map((item) => {
     const met = asArray(item.action_ids).some((id) => selected.has(id));
@@ -110,8 +120,14 @@ export async function scoreSession(sessionId, userId, actionIds) {
   const totalWeight = evidence.reduce((sum, item) => sum + item.weight, 0) || 1;
   const earned = evidence.filter((item) => item.met).reduce((sum, item) => sum + item.weight, 0);
   const criticalErrors = evidence.filter((item) => item.critical && !item.met).map((item) => item.criterion);
-  const report = { capsule_title: session.title, score: Math.round((earned / totalWeight) * 100), critical_errors: criticalErrors, evidence, sources: asArray(session.sources), generated_at: new Date().toISOString() };
-  await query(`UPDATE simulation_capsule_sessions SET action_log=$2, score_report=$3, completed_at=now() WHERE session_id=$1`, [sessionId, JSON.stringify([...selected]), JSON.stringify(report)]);
+  const sceneSafetyAt = actionLog.findIndex((entry) => entry.action_id === 'scene-safety');
+  const tourniquetAt = actionLog.findIndex((entry) => entry.action_id === 'tourniquet' || entry.action_id === 'direct-pressure');
+  const airwayAt = actionLog.findIndex((entry) => entry.action_id === 'airway-check');
+  if (sceneSafetyAt !== 0) criticalErrors.push('Scene safety was not the first recorded action.');
+  if (tourniquetAt >= 0 && airwayAt >= 0 && tourniquetAt > airwayAt) criticalErrors.push('Catastrophic haemorrhage control was delayed until after airway assessment.');
+  const pass = criticalErrors.length === 0 && earned / totalWeight >= 0.7;
+  const report = { capsule_title: session.title, score: Math.round((earned / totalWeight) * 100), pass, critical_errors: [...new Set(criticalErrors)], evidence, action_timeline: actionLog, sources: asArray(session.sources), generated_at: new Date().toISOString() };
+  await query(`UPDATE simulation_capsule_sessions SET action_log=$2, score_report=$3, completed_at=now() WHERE session_id=$1`, [sessionId, JSON.stringify(actionLog), JSON.stringify(report)]);
   return report;
 }
 

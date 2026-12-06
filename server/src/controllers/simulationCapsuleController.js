@@ -35,6 +35,12 @@ export const sendPatientMessage = asyncHandler(async (req, res) => {
   res.json({ reply });
 });
 
+export const recordAction = asyncHandler(async (req, res) => {
+  const action = await Capsules.recordSessionAction(req.params.sessionId, req.user.sub, req.body?.actionId);
+  if (!action) return res.status(404).json({ error: 'Simulation session not found.' });
+  res.status(201).json({ action });
+});
+
 export const completeCapsuleSession = asyncHandler(async (req, res) => {
   const report = await Capsules.scoreSession(req.params.sessionId, req.user.sub, req.body?.actionIds || []);
   if (!report) return res.status(404).json({ error: 'Simulation session not found.' });

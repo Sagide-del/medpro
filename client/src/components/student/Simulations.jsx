@@ -2,23 +2,133 @@ import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import SubscriptionPrompt from './SubscriptionPrompt';
 
-const DOMAINS = [['X', 'Catastrophic haemorrhage'], ['A', 'Airway'], ['B', 'Breathing'], ['C', 'Circulation'], ['D', 'Disability'], ['E', 'Exposure & environment']];
+const DOMAINS = [
+  ['X', 'Catastrophic haemorrhage'], ['A', 'Airway'], ['B', 'Breathing'],
+  ['C', 'Circulation'], ['D', 'Disability'], ['E', 'Exposure & environment'],
+];
 
-function Library({ capsules, loading, error, onOpen }) {
-  return <section className="capsule-library"><header className="capsule-library__header"><div><span>MedPro clinical simulation</span><h1>Practise the decisions that matter.</h1><p>Verified patient simulations mapped to your programme, with cited scoring evidence.</p></div><div className="capsule-library__assurance"><strong>Verified capsules</strong><span>Patient facts, sources, actions, and rubric are governed.</span></div></header>{loading && <div className="capsule-empty">Loading published simulations...</div>}{error && <div className="capsule-empty capsule-empty--error">{error}</div>}{!loading && !error && !capsules.length && <div className="capsule-empty"><h2>No simulations published yet</h2><p>Verified simulations will appear here after clinical review.</p></div>}<div className="capsule-grid">{capsules.map((capsule) => <article className="capsule-card" key={capsule.capsule_id}><div className="capsule-card__top"><span>Verified · v{capsule.version}</span><b>{capsule.program}</b></div><h3>{capsule.title}</h3><p>{capsule.vignette?.chief_complaint}</p><div className="capsule-card__meta"><span>{capsule.module}</span><span>{capsule.sources?.length || 0} cited sources</span></div><button onClick={() => onOpen(capsule)}>Start simulation <span>→</span></button></article>)}</div></section>;
+function formatTime(seconds) {
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function PreBrief({ capsule, onEnter, onExit }) { const objectives = (capsule.rubric || []).map((item) => item.criterion).slice(0, 4); return <section className="capsule-brief"><span>Clinical briefing</span><h1>{capsule.title}</h1><p className="capsule-brief__setting">{capsule.vignette?.setting}</p><div className="capsule-brief__grid"><section><h2>Scenario overview</h2><p>{capsule.vignette?.chief_complaint}</p></section><section><h2>Learning objectives</h2><ul>{objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul></section><section><h2>Role scope</h2><p>You are logged in as <strong>{capsule.program}</strong>. Only actions approved for this programme are available during the assessment.</p></section></div><div className="capsule-brief__actions"><button className="ghost" onClick={onExit}>Back to simulations</button><button className="primary" onClick={onEnter}>Enter scene</button></div></section>; }
-
-function Player({ capsule, session, onExit, onComplete }) {
-  const [messages, setMessages] = useState(session.transcript || []), [message, setMessage] = useState(''), [selected, setSelected] = useState([]), [open, setOpen] = useState('X'), [feedback, setFeedback] = useState('Begin with scene safety and work through the primary survey.'), [busy, setBusy] = useState(false);
-  const facts = capsule.vignette?.facts || {}, actions = capsule.actions || [];
-  const groups = DOMAINS.map(([key, label]) => ({ key, label, actions: actions.filter((item) => (item.domain || 'E') === key) })).filter((group) => group.actions.length);
-  async function ask(event) { event.preventDefault(); if (!message.trim() || busy) return; const text = message.trim(); setMessage(''); setMessages((current) => [...current, { role: 'student', text }]); setBusy(true); try { const data = await api(`/simulation-capsules/sessions/${session.session_id}/messages`, { method: 'POST', body: { message: text } }); setMessages((current) => [...current, data.reply]); } catch { setFeedback('Question could not be recorded. Continue your assessment using the available patient facts.'); } finally { setBusy(false); } }
-  async function finish() { setBusy(true); try { const data = await api(`/simulation-capsules/sessions/${session.session_id}/complete`, { method: 'POST', body: { actionIds: selected } }); onComplete(data.report); } finally { setBusy(false); } }
-  return <section className="simulation-player"><header className="simulation-player__header"><div><span className="simulation-player__eyebrow">Verified capsule · {capsule.program}</span><h1>{capsule.title}</h1><p>{capsule.module} · v{capsule.version} · Evidence-trailed assessment</p></div><button className="ghost" onClick={onExit}>Exit simulation</button></header><div className="simulation-player__layout"><aside className="simulation-info-board"><div className="simulation-panel-title"><span>Patient information</span><strong>Initial presentation</strong></div><div className="simulation-patient-summary"><div><strong>{capsule.vignette?.patient?.age || 'Adult'} year old {capsule.vignette?.patient?.sex || 'patient'}</strong><span>{capsule.vignette?.chief_complaint}</span></div></div><div className="simulation-vitals-grid">{Object.entries(facts).slice(0, 5).map(([key, value]) => <div key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{String(value).slice(0, 42)}</strong></div>)}</div></aside><main className="simulation-patient-window"><div className="simulation-panel-title"><span>Patient window</span><strong>{capsule.vignette?.setting}</strong></div><div className="simulation-conversation">{messages.map((item, index) => <div className={`simulation-message simulation-message--${item.role === 'student' ? 'student' : 'patient'}`} key={index}><span>{item.role === 'student' ? 'You' : 'Patient'}</span><p>{item.text}</p></div>)}</div><form className="simulation-chat-form" onSubmit={ask}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Ask a focused patient question..." /><button disabled={busy}>Send</button></form></main><aside className="simulation-action-panel"><div className="simulation-panel-title"><span>Action panel</span><strong>XABCDE</strong></div><p className="simulation-action-panel__hint">Only actions in this capsule and your programme scope are available.</p><div className="simulation-action-accordions">{groups.map((group) => <section className="simulation-action-group" key={group.key}><button className="simulation-action-group__toggle" onClick={() => setOpen(open === group.key ? '' : group.key)}><span>{group.key}</span><strong>{group.label}</strong><b>{open === group.key ? '−' : '+'}</b></button>{open === group.key && <div className="simulation-action-group__body">{group.actions.map((action) => <button key={action.id} className={`simulation-action ${selected.includes(action.id) ? 'recorded' : ''}`} disabled={selected.includes(action.id)} onClick={() => { setSelected((current) => [...current, action.id]); setFeedback(`Action recorded: ${action.label}.`); }}>{selected.includes(action.id) ? 'Recorded' : action.label}</button>)}</div>}</section>)}</div><button className="primary simulation-complete-button" disabled={!selected.length || busy} onClick={finish}>{busy ? 'Scoring...' : 'Complete and score'}</button></aside></div><footer className="simulation-feedback-strip"><span>Live feedback</span><p>{feedback}</p><strong>{selected.length} actions recorded</strong></footer></section>;
+function CaseLibrary({ capsules, loading, error, onSelect }) {
+  return (
+    <section className="assessment-library">
+      <header className="assessment-library__hero">
+        <div>
+          <span className="assessment-eyebrow">MedPro assessment centre</span>
+          <h1>Clinical judgment, assessed.</h1>
+          <p>Complete verified, evidence-trailed EMT simulations. Your final clinical audit is available only after submission.</p>
+        </div>
+        <div className="assessment-library__standard"><strong>Exam standard</strong><span>Locked assessment mode · Evidence-based scoring</span></div>
+      </header>
+      {loading && <div className="assessment-empty">Loading verified assessment capsules...</div>}
+      {error && <div className="assessment-empty assessment-empty--error">{error}</div>}
+      {!loading && !error && !capsules.length && <div className="assessment-empty"><h2>No assessment available</h2><p>Your approved EMT assessment capsule will appear here after clinical verification.</p></div>}
+      <div className="assessment-case-grid">
+        {capsules.map((capsule) => <article className="assessment-case" key={capsule.capsule_id}>
+          <div className="assessment-case__visual" aria-hidden="true"><span>+</span><small>Clinical case</small></div>
+          <div className="assessment-case__body">
+            <div className="assessment-case__top"><span>Verified capsule · v{capsule.version}</span><b>{capsule.program}</b></div>
+            <h2>{capsule.title}</h2>
+            <p>{capsule.vignette?.setting || capsule.vignette?.chief_complaint}</p>
+            <div className="assessment-tags"><span>xABCDE</span><span>Hemorrhage control</span><span>Trauma assessment</span></div>
+            <div className="assessment-case__meta"><span>15 min assessment</span><span>{capsule.sources?.length || 0} cited sources</span></div>
+            <button className="primary" onClick={() => onSelect(capsule)}>Review clinical brief <span aria-hidden="true">→</span></button>
+          </div>
+        </article>)}
+      </div>
+    </section>
+  );
 }
 
-function Debrief({ report, onReturn }) { return <section className="capsule-debrief"><span>Evidence-trailed debrief</span><h1>{report.capsule_title}</h1><div className="capsule-debrief__score"><strong>{report.score}%</strong><span>Clinical decision score</span></div>{report.critical_errors?.length ? <div className="capsule-debrief__critical"><strong>Critical errors</strong>{report.critical_errors.map((error) => <p key={error}>{error}</p>)}</div> : <div className="capsule-debrief__clear">No critical rubric items were missed.</div>}<section><h2>Scoring evidence</h2>{report.evidence?.map((item) => <div className="capsule-evidence" key={item.rubric_id}><span className={item.met ? 'met' : 'missed'}>{item.met ? 'Met' : 'Missed'}</span><p>{item.criterion}</p><small>Sources: {item.source_ids?.join(', ')}</small></div>)}</section><button className="primary" onClick={onReturn}>Return to simulations</button></section>; }
+function Brief({ capsule, onBegin, onBack }) {
+  const objectives = (capsule.rubric || []).map((item) => item.criterion).slice(0, 4);
+  return (
+    <section className="assessment-brief">
+      <span className="assessment-eyebrow">Clinical pre-brief</span>
+      <h1>{capsule.title}</h1>
+      <p className="assessment-brief__lead">{capsule.vignette?.setting}</p>
+      <div className="assessment-brief__grid">
+        <article><span>01</span><h2>Scenario overview</h2><p>{capsule.vignette?.chief_complaint}</p></article>
+        <article><span>02</span><h2>Assessment objectives</h2><ul>{objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul></article>
+        <article><span>03</span><h2>Role and scope</h2><p>You are assessed as an <strong>{capsule.program}</strong>. Only actions in your approved clinical scope are available.</p></article>
+      </div>
+      <aside className="assessment-brief__notice"><strong>Assessment conditions</strong><p>You have 15 minutes. Feedback is withheld until final submission. All patient responses and actions are recorded for the clinical audit.</p></aside>
+      <div className="assessment-brief__actions"><button className="ghost" onClick={onBack}>Back to cases</button><button className="primary" onClick={onBegin}>Enter scene <span aria-hidden="true">→</span></button></div>
+    </section>
+  );
+}
 
-export default function Simulations() { const [capsules, setCapsules] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [active, setActive] = useState(null), [session, setSession] = useState(null), [report, setReport] = useState(null), [subscription, setSubscription] = useState(null); function load() { setLoading(true); api('/simulation-capsules/catalog').then((data) => setCapsules(data.capsules || [])).catch((err) => { if (err.code === 'SUBSCRIPTION_REQUIRED') setSubscription(err.subscription); else setError(err.message || 'Unable to load simulations.'); }).finally(() => setLoading(false)); } useEffect(load, []); async function enter() { setLoading(true); try { const data = await api(`/simulation-capsules/${active.capsule_id}/sessions`, { method: 'POST' }); setActive(data.capsule); setSession(data.session); } catch (err) { setError(err.message || 'Unable to open simulation.'); } finally { setLoading(false); } } if (subscription) return <SubscriptionPrompt subscription={subscription} title="Subscription required for Clinical Simulations" />; if (report) return <Debrief report={report} onReturn={() => { setReport(null); setActive(null); setSession(null); load(); }} />; if (active && session) return <Player capsule={active} session={session} onExit={() => { setActive(null); setSession(null); }} onComplete={setReport} />; if (active) return <PreBrief capsule={active} onEnter={enter} onExit={() => setActive(null)} />; return <Library capsules={capsules} loading={loading} error={error} onOpen={setActive} />; }
+function ExamPlayer({ capsule, session, onExit, onSubmit }) {
+  const [messages, setMessages] = useState(session.transcript || []);
+  const [chosen, setChosen] = useState([]);
+  const [activeDomain, setActiveDomain] = useState('X');
+  const [seconds, setSeconds] = useState(900);
+  const [busy, setBusy] = useState(false);
+  const facts = capsule.vignette?.facts || {};
+  const groups = DOMAINS.map(([key, label]) => ({ key, label, actions: (capsule.actions || []).filter((action) => (action.domain || 'E') === key) })).filter((group) => group.actions.length);
+
+  useEffect(() => {
+    if (seconds <= 0) return undefined;
+    const timer = window.setInterval(() => setSeconds((current) => current - 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [seconds]);
+
+  useEffect(() => { if (seconds === 0 && !busy) submit(); }, [seconds]);
+
+  async function ask(fact) {
+    if (busy) return;
+    setBusy(true);
+    const prompt = `Ask about ${fact.replaceAll('_', ' ')}`;
+    setMessages((current) => [...current, { role: 'student', text: prompt }]);
+    try {
+      const data = await api(`/simulation-capsules/sessions/${session.session_id}/messages`, { method: 'POST', body: { message: fact } });
+      setMessages((current) => [...current, data.reply]);
+    } finally { setBusy(false); }
+  }
+
+  function choose(action) {
+    if (chosen.includes(action.id)) return;
+    setChosen((current) => [...current, action.id]);
+    api(`/simulation-capsules/sessions/${session.session_id}/actions`, { method: 'POST', body: { actionId: action.id } }).catch(() => {});
+  }
+
+  async function submit() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = await api(`/simulation-capsules/sessions/${session.session_id}/complete`, { method: 'POST', body: { actionIds: chosen } });
+      onSubmit(data.report);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="exam-player">
+      <header className="exam-player__header"><div><span>EMT clinical assessment</span><h1>{capsule.title}</h1></div><div className={`exam-player__timer${seconds < 120 ? ' urgent' : ''}`}><small>Time remaining</small><strong>{formatTime(seconds)}</strong></div></header>
+      <div className="exam-player__monitor"><div><span>Patient</span><strong>{capsule.vignette?.patient?.age || 'Adult'} year old {capsule.vignette?.patient?.sex || 'patient'}</strong></div>{Object.entries(facts).slice(0, 4).map(([key, value]) => <div key={key}><span>{key.replaceAll('_', ' ')}</span><strong>{String(value).slice(0, 28)}</strong></div>)}</div>
+      <div className="exam-player__workspace">
+        <main className="exam-patient-window"><div className="exam-panel-title"><span>Patient window</span><strong>{capsule.vignette?.setting}</strong></div><div className="exam-transcript">{messages.map((item, index) => <article className={`exam-message exam-message--${item.role === 'student' ? 'student' : 'patient'}`} key={index}><span>{item.role === 'student' ? 'Student' : 'Patient'}</span><p>{item.text}</p></article>)}</div><div className="exam-prompts"><span>Verified questions</span>{Object.keys(facts).map((fact) => <button key={fact} disabled={busy} onClick={() => ask(fact)}>Ask about {fact.replaceAll('_', ' ')}</button>)}</div></main>
+        <aside className="exam-action-panel"><div className="exam-panel-title"><span>Clinical actions</span><strong>XABCDE</strong></div>{groups.map((group) => <section className="exam-action-group" key={group.key}><button className="exam-action-group__title" onClick={() => setActiveDomain(activeDomain === group.key ? '' : group.key)}><span>{group.key}</span><strong>{group.label}</strong><b>{activeDomain === group.key ? '−' : '+'}</b></button>{activeDomain === group.key && <div>{group.actions.map((action) => <button className={`exam-action${chosen.includes(action.id) ? ' selected' : ''}`} disabled={chosen.includes(action.id)} key={action.id} onClick={() => choose(action)}>{chosen.includes(action.id) ? 'Recorded' : action.label}</button>)}</div>}</section>)}<button className="primary exam-submit" disabled={busy} onClick={submit}>{busy ? 'Submitting...' : 'Submit assessment'}</button></aside>
+      </div>
+      <footer className="exam-player__footer"><span>Exam mode</span><p>Actions and patient prompts are recorded. Feedback is released after submission.</p><button className="ghost" onClick={onExit}>Exit without submitting</button></footer>
+    </section>
+  );
+}
+
+function AuditReport({ report, onReturn }) {
+  return <section className="audit-report"><span>Clinical assessment audit</span><h1>{report.capsule_title}</h1><div className={`audit-report__result ${report.pass ? 'pass' : 'fail'}`}><strong>{report.score}%</strong><span>{report.pass ? 'Pass' : 'Fail'}</span></div><section className="audit-report__critical"><h2>Critical findings</h2>{report.critical_errors?.length ? report.critical_errors.map((item) => <p key={item}>{item}</p>) : <p>No critical failure recorded.</p>}</section><section><h2>Evidence trail</h2>{report.action_timeline?.map((entry, index) => <div className="audit-event" key={`${entry.action_id}-${index}`}><span>{index + 1}</span><p>{entry.action_id.replaceAll('-', ' ')}</p><time>{new Date(entry.at).toLocaleTimeString()}</time></div>)}</section><button className="primary" onClick={onReturn}>Return to assessment centre</button></section>;
+}
+
+export default function Simulations() {
+  const [capsules, setCapsules] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [capsule, setCapsule] = useState(null); const [session, setSession] = useState(null); const [report, setReport] = useState(null); const [subscription, setSubscription] = useState(null);
+  function load() { setLoading(true); api('/simulation-capsules/catalog').then((data) => setCapsules(data.capsules || [])).catch((err) => { if (err.code === 'SUBSCRIPTION_REQUIRED') setSubscription(err.subscription); else setError(err.message || 'Unable to load assessments.'); }).finally(() => setLoading(false)); }
+  useEffect(load, []);
+  async function begin() { setLoading(true); try { const data = await api(`/simulation-capsules/${capsule.capsule_id}/sessions`, { method: 'POST' }); setCapsule(data.capsule); setSession(data.session); } catch (err) { setError(err.message || 'Unable to start assessment.'); } finally { setLoading(false); } }
+  const reset = () => { setReport(null); setSession(null); setCapsule(null); load(); };
+  if (subscription) return <SubscriptionPrompt subscription={subscription} title="Clinical assessment access required" />;
+  if (report) return <AuditReport report={report} onReturn={reset} />;
+  if (capsule && session) return <ExamPlayer capsule={capsule} session={session} onExit={reset} onSubmit={setReport} />;
+  if (capsule) return <Brief capsule={capsule} onBegin={begin} onBack={() => setCapsule(null)} />;
+  return <CaseLibrary capsules={capsules} loading={loading} error={error} onSelect={setCapsule} />;
+}
